@@ -119,7 +119,8 @@ jobs:
         shell: bash
         run: |
           ./.github/scripts/ci/build-application.sh
-          JAR_PATH=$(find build/libs -name "template-service-*.jar" ! -name "*-plain.jar" | head -n 1)
+          JAR_PATH=$(find build/libs -maxdepth 1 -name "*.jar" ! -name "*-plain.jar" | head -n 1)
+          [[ -n "${JAR_PATH}" && -f "${JAR_PATH}" ]]
           echo "jar_path=${JAR_PATH}" >> "${GITHUB_OUTPUT}"
           echo "jar_name=$(basename "${JAR_PATH}")" >> "${GITHUB_OUTPUT}"
 

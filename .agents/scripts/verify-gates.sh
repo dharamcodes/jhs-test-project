@@ -206,6 +206,13 @@ if stack == "gradle" and os.path.isfile("build.gradle"):
 
 bruno_cmd = "./regression.sh ci" if os.path.isfile("regression.sh") else ("bru run" if bruno_dir != "none" else "n/a")
 ci_workflows = find_matches([".github/workflows/*.yml", ".github/workflows/*.yaml"], 6)
+sdkman_java = os.path.expanduser("~/.sdkman/candidates/java/current")
+java_env_hint = ""
+if stack in ("gradle", "maven"):
+    if os.path.isfile(os.path.join(sdkman_java, "bin", "java")):
+        java_env_hint = 'export JAVA_HOME="${JAVA_HOME:-$HOME/.sdkman/candidates/java/current}"'
+    elif os.environ.get("JAVA_HOME"):
+        java_env_hint = f'export JAVA_HOME="${{JAVA_HOME:-{os.environ["JAVA_HOME"]}}}"'
 
 lines = [
     "---",
@@ -216,6 +223,11 @@ lines = [
     f"stack: {stack}",
     "---",
     f"# Repo Context Snapshot: `{project_name}` (Cached Step 0 — Do Not Re-Discover While Fresh)",
+    *(
+        [f"- **JVM Env (non-interactive shells)**: `{java_env_hint}` *(auto-set by `verify-gates.sh` / `run-e2e-flow.sh`)*"]
+        if java_env_hint
+        else []
+    ),
     f"- **Format**: `{cmds[0]}`",
     f"- **Test**: `{cmds[1]}`",
     f"- **Coverage**: `{cov_line}`",
@@ -500,7 +512,8 @@ if [[ "${MODE}" == "slice" || "${MODE}" == "full" ]]; then
     fi
 
     run_step() {
-        local label="$1" cmd="$2" log_file="${CACHE_DIR}/${label}.log"
+        local label="$1" cmd="${2:-}"
+        local log_file="${CACHE_DIR}/${label}.log"
         mkdir -p "${CACHE_DIR}"
         if [[ -z "${cmd}" ]]; then
             printf '[SKIP] %-12s | not configured\n' "${label}"

@@ -458,9 +458,10 @@ is_jar_stale() {
 
 resolve_boot_jar() {
     ensure_local_java
-    local current_version
+    local project_name current_version
+    project_name="$(resolve_gradle_project_name)"
     current_version="$(version_read_gradle "${PROJECT_ROOT}/build.gradle")"
-    local expected_jar="${PROJECT_ROOT}/build/libs/template-service-${current_version}.jar"
+    local expected_jar="${PROJECT_ROOT}/build/libs/${project_name}-${current_version}.jar"
 
     local needs_build=false
     if [[ "${FORCE_BUILD_JAR}" == "true" ]]; then

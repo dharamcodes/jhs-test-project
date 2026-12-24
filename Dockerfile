@@ -8,7 +8,9 @@ RUN chmod +x ./gradlew && ./gradlew dependencies --no-daemon
 COPY --chown=gradle:gradle src ./src
 RUN ./gradlew bootJar -x test --no-daemon && \
     rm -f /app/build/libs/*-plain.jar && \
-    cp /app/build/libs/template-service-*.jar /app/app.jar
+    set -- /app/build/libs/*.jar && \
+    [ "$#" -eq 1 ] && [ -f "$1" ] && \
+    cp "$1" /app/app.jar
 
 FROM amazoncorretto:27-al2023-headless
 ARG APP_VERSION=dev

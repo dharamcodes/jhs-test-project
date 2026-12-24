@@ -75,6 +75,20 @@ resolve_expected_java_version() {
     printf '%s\n' "${parsed:-27}"
 }
 
+resolve_gradle_project_name() {
+    local settings_file="${1:-${PROJECT_ROOT}/settings.gradle}"
+    local fallback_root="${2:-${PROJECT_ROOT}}"
+    local parsed=""
+    if [[ -f "${settings_file}" ]]; then
+        parsed="$(sed -nE "s/^[[:space:]]*rootProject\.name[[:space:]]*=[[:space:]]*['\"]([^'\"]+)['\"].*/\1/p" "${settings_file}" | head -n 1)"
+    fi
+    if [[ -n "${parsed}" && "${parsed}" =~ ^[A-Za-z0-9._-]+$ ]]; then
+        printf '%s\n' "${parsed}"
+    else
+        basename "${fallback_root}"
+    fi
+}
+
 ensure_java_version() {
     local expected_version="${1:-$(resolve_expected_java_version)}"
     local require_compatible="${2:-false}"

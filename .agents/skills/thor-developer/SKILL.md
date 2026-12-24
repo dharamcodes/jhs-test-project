@@ -20,6 +20,6 @@ description: >-
 3. **End-of-Flow Release Gate (Before `G5`)**: Run `.agents/scripts/run-e2e-flow.sh --design-dir docs/design/<slug>` passing `--skip-coverage`, `--skip-bruno`, and/or `--skip-deploy` for any step deselected at `G0`. Record verdicts, `last_reviewed_sha`, and proof in `changelist.md` and **HARD STOP at `G5`**.
 
 ## Stage 5 — Local Git (`G6`) & Remote Push (`G7`)
-1. **HARD STOP — `G6`**: Propose topic branch (`feature|fix|sec|refactor|chore/<slug>`), **exact staged files** (excluding unrelated dirty files), and Conventional Commit messages. Commit only after approval.
+1. **HARD STOP — `G6`**: Propose topic branch (`feature|fix|sec|refactor|chore/<slug>`), **exact staged files** (excluding unrelated dirty files), Conventional Commit messages, and exact `git` command. Do not execute mutating `git` commands (`checkout -b`, `add`, `commit`) inside a background subagent thread (IDE approval dialogs do not surface in parent chat); Norns executes the exact command in foreground after `G6` approval.
 2. Draft PR from `.github/pull_request_template.md` (preserving `<!-- CI-GATES:START -->`..`<!-- CI-GATES:END -->`) or [pr-template.md](../../templates/pr-template.md).
-3. **HARD STOP — `G7`**: Report branch, commit SHAs, approval chain (`G0–G6`), and PR draft. Never `git push` without explicit confirmation.
+3. **HARD STOP — `G7`**: Report branch, commit SHAs, approval chain (`G0–G6`), PR draft, and exact `git push` command. Never `git push` from a background subagent or without explicit `G7` confirmation; Norns executes the approved push in foreground.
