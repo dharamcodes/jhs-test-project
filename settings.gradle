@@ -9,4 +9,4 @@ pluginManagement {
     }
 }
 
-rootProject.name = 'template-service'
+rootProject.name = 'jhs-test-project'
