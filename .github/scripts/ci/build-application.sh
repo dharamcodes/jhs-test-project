@@ -18,11 +18,12 @@ ensure_gradlew
 log_info "Compiling and packaging executable JAR..."
 "${PROJECT_ROOT}/gradlew" bootJar -x test "${GRADLE_LOG_ARGS[@]}"
 
+PROJECT_NAME="$(resolve_gradle_project_name)"
 BUILD_LIBS="${PROJECT_ROOT}/build/libs"
-JAR_FILE=$(find "${BUILD_LIBS}" -name "template-service-*.jar" ! -name "*-plain.jar" | head -n 1 || true)
+JAR_FILE=$(find "${BUILD_LIBS}" -maxdepth 1 -name "${PROJECT_NAME}-*.jar" ! -name "*-plain.jar" | head -n 1 || true)
 
 if [[ -z "${JAR_FILE}" || ! -f "${JAR_FILE}" ]]; then
-    log_error "Executable JAR artifact was not produced in ${BUILD_LIBS}."
+    log_error "Executable JAR artifact was not produced in ${BUILD_LIBS} for project '${PROJECT_NAME}'."
     exit 1
 fi
 
