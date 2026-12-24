@@ -1,0 +1,199 @@
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '4.2.1'
+    id 'io.spring.dependency-management' version '1.1.7'
+    id 'com.diffplug.spotless' version '8.12.0'
+    id 'jacoco'
+}
+
+group = 'com.example'
+version = '0.0.1-SNAPSHOT'
+description = 'template-service'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(27)
+    }
+}
+
+configurations {
+    compileOnly {
+        extendsFrom annotationProcessor
+    }
+}
+
+repositories {
+    maven {
+        name = 'MavenCentralMirror'
+        url = uri('https://maven-central.storage-download.googleapis.com/maven2')
+    }
+    mavenCentral()
+}
+
+ext {
+    springCloudVersion = '2026.0.1'
+    jwtVersion = '0.13.0'
+    openApiVersion = '3.3.0'
+    mapstructVersion = '1.6.3'
+    lombokMapstructVersion = '0.2.0'
+}
+
+dependencies {
+    implementation 'org.springframework.cloud:spring-cloud-starter-vault-config'
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-data-mongodb'
+    implementation 'org.springframework.boot:spring-boot-starter-cache'
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'com.github.ben-manes.caffeine:caffeine'
+
+    // Observability & Metrics
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    runtimeOnly 'io.micrometer:micrometer-registry-prometheus'
+
+    // API Documentation & Mapping
+    implementation "org.springdoc:springdoc-openapi-starter-webmvc-ui:${openApiVersion}"
+    implementation "org.mapstruct:mapstruct:${mapstructVersion}"
+
+    // JWT
+    implementation "io.jsonwebtoken:jjwt-api:${jwtVersion}"
+    runtimeOnly "io.jsonwebtoken:jjwt-impl:${jwtVersion}"
+    runtimeOnly "io.jsonwebtoken:jjwt-jackson:${jwtVersion}"
+
+    developmentOnly 'org.springframework.boot:spring-boot-devtools'
+
+    compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok'
+    annotationProcessor "org.projectlombok:lombok-mapstruct-binding:${lombokMapstructVersion}"
+    annotationProcessor "org.mapstruct:mapstruct-processor:${mapstructVersion}"
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+    testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
+    testImplementation 'org.testcontainers:testcontainers-mongodb'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+dependencyManagement {
+    imports {
+        mavenBom "org.springframework.cloud:spring-cloud-dependencies:${springCloudVersion}"
+    }
+}
+
+spotless {
+    java {
+        target 'src/*/java/**/*.java'
+        removeUnusedImports()
+        importOrder()
+        leadingTabsToSpaces(4)
+        trimTrailingWhitespace()
+        googleJavaFormat('2.0.0')
+                .aosp().maxLineLength(120)
+    }
+    format 'misc', {
+        target '**/*.gradle', '**/*.md', '.gitignore'
+        targetExclude 'build/**', '.gradle/**'
+        leadingTabsToSpaces(4)
+        trimTrailingWhitespace()
+        endWithNewline()
+    }
+    format 'yaml', {
+        target '**/*.yml', '**/*.yaml'
+        targetExclude 'build/**', '.gradle/**'
+        leadingTabsToSpaces(2)
+        trimTrailingWhitespace()
+        endWithNewline()
+    }
+    format 'properties', {
+        target '**/*.properties'
+        targetExclude 'build/**', '.gradle/**'
+        leadingTabsToSpaces(2)
+        trimTrailingWhitespace()
+        endWithNewline()
+    }
+}
+
+tasks.named('bootRun') {
+    jvmArgs '--sun-misc-unsafe-memory-access=allow'
+}
+
+jacoco {
+    toolVersion = '0.8.16'
+}
+
+def jacocoExcludes = [
+        'com/example/app/TemplateServiceApplication.*',
+        'com/example/app/common/config/**',
+        'com/example/app/exception/config/**',
+        'com/example/app/**/constant/**',
+        'com/example/app/**/model/**',
+        'com/example/app/**/repository/**',
+        'com/example/app/**/mapper/**',
+        'com/example/app/common/props/**'
+]
+
+def jacocoClassDirs = files(
+        sourceSets.main.output.classesDirs.asFileTree.matching {
+            exclude jacocoExcludes
+        }
+)
+
+tasks.named('jacocoTestReport') {
+    dependsOn tasks.named('test')
+    reports {
+        xml.required = true
+        html.required = true
+        csv.required = false
+    }
+    classDirectories.setFrom(jacocoClassDirs)
+}
+
+tasks.named('jacocoTestCoverageVerification') {
+    dependsOn tasks.named('jacocoTestReport')
+    violationRules {
+        rule {
+            element = 'BUNDLE'
+            limit {
+                counter = 'LINE'
+                value = 'COVEREDRATIO'
+                minimum = 0.95
+            }
+        }
+    }
+    classDirectories.setFrom(jacocoClassDirs)
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+    maxParallelForks = 1
+    maxHeapSize = '1024m'
+    [
+            'SPRING_PROFILES_ACTIVE',
+            'SPRING_MONGODB_URI',
+            'SPRING_MONGODB_DATABASE',
+            'MANAGEMENT_SERVER_PORT',
+            'JWT_SECRET',
+            'AUTH_RATE_LIMIT_MAX_REQUESTS',
+            'DEFAULT_ADMIN_ENABLED',
+            'DEFAULT_ADMIN_USERNAME',
+            'DEFAULT_ADMIN_PASSWORD',
+            'DEFAULT_ADMIN_EMAIL',
+            'DEFAULT_ADMIN_SYNC_PASSWORD',
+            'SPRING_CLOUD_VAULT_ENABLED',
+            'SPRING_CLOUD_VAULT_URI',
+            'SPRING_CLOUD_VAULT_FAIL_FAST',
+            'VAULT_ROLE_ID',
+            'VAULT_SECRET_ID'
+    ].each { environment.remove(it) }
+    testLogging {
+        events 'started', 'passed', 'skipped', 'failed', 'standardOut', 'standardError'
+        showStandardStreams = true
+        exceptionFormat = 'full'
+        showExceptions = true
+        showCauses = true
+        showStackTraces = true
+    }
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('jacocoTestCoverageVerification')
+}
